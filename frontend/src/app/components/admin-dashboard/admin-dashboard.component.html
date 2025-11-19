@@ -1,0 +1,319 @@
+<div class="min-h-screen bg-gray-50">
+  <nav class="bg-purple-700 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+      <h1 class="text-2xl font-bold">🎯 Admin Dashboard</h1>
+      <div class="flex space-x-4">
+        <button (click)="router.navigate(['/'])" class="px-4 py-2 bg-purple-600 rounded-lg hover:bg-purple-800">
+          🏠 Home
+        </button>
+        <button (click)="logout()" class="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700">
+          Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="mb-6 flex space-x-4">
+      <button (click)="activeTab = 'pending'" 
+        [class.bg-purple-600]="activeTab === 'pending'"
+        [class.text-white]="activeTab === 'pending'"
+        class="px-6 py-3 rounded-lg font-semibold transition hover:bg-purple-500">
+        ⏳ Pending Orders ({{pendingOrders.length}})
+      </button>
+      <button (click)="activeTab = 'all'" 
+        [class.bg-purple-600]="activeTab === 'all'"
+        [class.text-white]="activeTab === 'all'"
+        class="px-6 py-3 rounded-lg font-semibold transition hover:bg-purple-500">
+        📋 All Orders ({{orders.length}})
+      </button>
+      <button (click)="activeTab = 'restaurants'" 
+        [class.bg-purple-600]="activeTab === 'restaurants'"
+        [class.text-white]="activeTab === 'restaurants'"
+        class="px-6 py-3 rounded-lg font-semibold transition hover:bg-purple-500">
+        🏪 Restaurants ({{restaurants.length}})
+      </button>
+      <button (click)="activeTab = 'menu-items'" 
+        [class.bg-purple-600]="activeTab === 'menu-items'"
+        [class.text-white]="activeTab === 'menu-items'"
+        class="px-6 py-3 rounded-lg font-semibold transition hover:bg-purple-500">
+        🍕 Menu Items
+      </button>
+    </div>
+
+    <div *ngIf="loading" class="text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-purple-600 border-t-transparent"></div>
+    </div>
+
+    <div *ngIf="!loading && activeTab === 'pending'" class="space-y-4">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">Pending Orders - Require Validation</h2>
+      
+      <div *ngIf="pendingOrders.length === 0" class="bg-white rounded-xl shadow-lg p-12 text-center">
+        <div class="text-6xl mb-4">✅</div>
+        <p class="text-xl text-gray-600">No pending orders to validate</p>
+      </div>
+
+      <div *ngFor="let order of pendingOrders" 
+        class="bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl transition">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <h3 class="text-xl font-bold text-gray-900">Order #{{order.id}}</h3>
+            <p class="text-gray-600">{{order.userName}} ({{order.userEmail}})</p>
+            <p class="text-gray-600">Restaurant: {{order.restaurantName}}</p>
+          </div>
+          <span [class]="'px-4 py-2 rounded-full font-semibold ' + getStatusColor(order.status)">
+            {{order.status}}
+          </span>
+        </div>
+
+        <div class="border-t border-gray-200 pt-4 mb-4">
+          <h4 class="font-semibold mb-2">Order Items:</h4>
+          <div *ngFor="let item of order.items" class="flex justify-between text-sm py-1">
+            <span>{{item.quantity}}x {{item.menuItemName}}</span>
+            <span class="font-semibold">${{item.price * item.quantity}}</span>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-200 pt-4 mb-4">
+          <div class="flex justify-between text-sm">
+            <span>Subtotal:</span>
+            <span>${{order.subtotal}}</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span>Delivery Fee:</span>
+            <span>${{order.deliveryFee}}</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span>Tax:</span>
+            <span>${{order.tax}}</span>
+          </div>
+          <div class="flex justify-between text-lg font-bold mt-2">
+            <span>Total:</span>
+            <span class="text-purple-600">${{order.totalAmount}}</span>
+          </div>
+        </div>
+
+        <div class="flex space-x-3">
+          <button (click)="updateOrderStatus(order.id!, 'VALIDATED')"
+            class="flex-1 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">
+            ✓ Validate Order
+          </button>
+          <button (click)="updateOrderStatus(order.id!, 'REJECTED')"
+            class="flex-1 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold">
+            ✗ Reject Order
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="!loading && activeTab === 'all'" class="space-y-4">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">All Orders</h2>
+      
+      <div *ngFor="let order of orders" 
+        class="bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl transition">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <h3 class="text-xl font-bold text-gray-900">Order #{{order.id}}</h3>
+            <p class="text-gray-600">{{order.userName}} - {{order.restaurantName}}</p>
+            <p class="text-sm text-gray-500">Placed: {{order.createdAt | date:'medium'}}</p>
+          </div>
+          <div class="text-right">
+            <span [class]="'px-4 py-2 rounded-full font-semibold text-sm ' + getStatusColor(order.status)">
+              {{order.status}}
+            </span>
+            <p class="text-lg font-bold text-purple-600 mt-2">${{order.totalAmount}}</p>
+          </div>
+        </div>
+
+        <div *ngIf="order.status !== 'DELIVERED' && order.status !== 'CANCELLED' && order.status !== 'REJECTED'" 
+          class="border-t border-gray-200 pt-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Update Status:</label>
+          <select (change)="updateOrderStatus(order.id!, $any($event.target).value)"
+            [value]="order.status"
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+            <option value="PENDING">Pending</option>
+            <option value="VALIDATED">Validated</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="PREPARING">Preparing</option>
+            <option value="READY">Ready</option>
+            <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
+            <option value="DELIVERED">Delivered</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Restaurants Tab -->
+    <div *ngIf="activeTab === 'restaurants'" class="space-y-4">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold text-gray-900">Manage Restaurants</h2>
+        <button (click)="openRestaurantForm()" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">
+          + Add Restaurant
+        </button>
+      </div>
+
+      <!-- Restaurant Form -->
+      <div *ngIf="showRestaurantForm" class="bg-white rounded-xl shadow-lg p-6 mb-4">
+        <h3 class="text-xl font-bold mb-4">{{ editingRestaurantId ? 'Edit' : 'Add' }} Restaurant</h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+            <input [(ngModel)]="restaurantForm.name" type="text" class="w-full px-4 py-2 border rounded-lg" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+            <input [(ngModel)]="restaurantForm.phoneNumber" type="text" class="w-full px-4 py-2 border rounded-lg" required>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea [(ngModel)]="restaurantForm.description" class="w-full px-4 py-2 border rounded-lg" rows="2"></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Address *</label>
+            <input [(ngModel)]="restaurantForm.address" type="text" class="w-full px-4 py-2 border rounded-lg" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">City *</label>
+            <input [(ngModel)]="restaurantForm.city" type="text" class="w-full px-4 py-2 border rounded-lg" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Cuisine Type</label>
+            <input [(ngModel)]="restaurantForm.cuisineType" type="text" class="w-full px-4 py-2 border rounded-lg">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Delivery Fee ($)</label>
+            <input [(ngModel)]="restaurantForm.deliveryFee" type="number" step="0.01" class="w-full px-4 py-2 border rounded-lg">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Estimated Delivery Time (min)</label>
+            <input [(ngModel)]="restaurantForm.estimatedDeliveryTime" type="number" class="w-full px-4 py-2 border rounded-lg">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+            <input [(ngModel)]="restaurantForm.imageUrl" type="text" class="w-full px-4 py-2 border rounded-lg">
+          </div>
+        </div>
+        <div class="flex space-x-3 mt-4">
+          <button (click)="saveRestaurant()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Save</button>
+          <button (click)="cancelRestaurantForm()" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Restaurant List -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div *ngFor="let restaurant of restaurants" class="bg-white rounded-xl shadow-lg p-4 hover:shadow-2xl transition">
+          <div class="flex justify-between items-start">
+            <div class="flex-1">
+              <h3 class="text-lg font-bold text-gray-900">{{restaurant.name}}</h3>
+              <p class="text-sm text-gray-600">{{restaurant.cuisineType}}</p>
+              <p class="text-sm text-gray-600">{{restaurant.city}}</p>
+              <p class="text-sm text-gray-600">Delivery: ${{restaurant.deliveryFee}}</p>
+            </div>
+            <img *ngIf="restaurant.imageUrl" [src]="restaurant.imageUrl" alt="{{restaurant.name}}" class="w-20 h-20 object-cover rounded-lg">
+          </div>
+          <div class="flex space-x-2 mt-4">
+            <button (click)="openRestaurantForm(restaurant)" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">Edit</button>
+            <button (click)="deleteRestaurant(restaurant.id!)" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu Items Tab -->
+    <div *ngIf="activeTab === 'menu-items'" class="space-y-4">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">Manage Menu Items</h2>
+      
+      <!-- Restaurant Selector -->
+      <div class="bg-white rounded-xl shadow-lg p-6 mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Select Restaurant *</label>
+        <select [(ngModel)]="selectedRestaurantId" (change)="loadMenuItems(selectedRestaurantId!)" class="w-full px-4 py-2 border rounded-lg">
+          <option [value]="null">-- Select a restaurant --</option>
+          <option *ngFor="let restaurant of restaurants" [value]="restaurant.id">{{restaurant.name}}</option>
+        </select>
+      </div>
+
+      <div *ngIf="selectedRestaurantId">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-bold text-gray-900">Menu Items</h3>
+          <button (click)="openMenuItemForm()" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">
+            + Add Menu Item
+          </button>
+        </div>
+
+        <!-- Menu Item Form -->
+        <div *ngIf="showMenuItemForm" class="bg-white rounded-xl shadow-lg p-6 mb-4">
+          <h3 class="text-xl font-bold mb-4">{{ editingMenuItemId ? 'Edit' : 'Add' }} Menu Item</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+              <input [(ngModel)]="menuItemForm.name" type="text" class="w-full px-4 py-2 border rounded-lg" required>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Price ($) *</label>
+              <input [(ngModel)]="menuItemForm.price" type="number" step="0.01" class="w-full px-4 py-2 border rounded-lg" required>
+            </div>
+            <div class="col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <textarea [(ngModel)]="menuItemForm.description" class="w-full px-4 py-2 border rounded-lg" rows="2"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <input [(ngModel)]="menuItemForm.category" type="text" placeholder="e.g., Appetizer, Main Course" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Preparation Time (min)</label>
+              <input [(ngModel)]="menuItemForm.preparationTime" type="number" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+              <input [(ngModel)]="menuItemForm.imageUrl" type="text" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div class="flex items-center space-x-4">
+              <label class="flex items-center">
+                <input [(ngModel)]="menuItemForm.isAvailable" type="checkbox" class="mr-2">
+                <span class="text-sm">Available</span>
+              </label>
+              <label class="flex items-center">
+                <input [(ngModel)]="menuItemForm.isVegetarian" type="checkbox" class="mr-2">
+                <span class="text-sm">Vegetarian</span>
+              </label>
+              <label class="flex items-center">
+                <input [(ngModel)]="menuItemForm.isVegan" type="checkbox" class="mr-2">
+                <span class="text-sm">Vegan</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex space-x-3 mt-4">
+            <button (click)="saveMenuItem()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Save</button>
+            <button (click)="cancelMenuItemForm()" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Menu Item List -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div *ngFor="let item of menuItems" class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition">
+            <img *ngIf="item.imageUrl" [src]="item.imageUrl" alt="{{item.name}}" class="w-full h-40 object-cover">
+            <div class="p-4">
+              <h4 class="font-bold text-lg">{{item.name}}</h4>
+              <p class="text-sm text-gray-600 line-clamp-2">{{item.description}}</p>
+              <p class="text-lg font-bold text-purple-600 mt-2">${{item.price}}</p>
+              <div class="flex flex-wrap gap-1 mt-2">
+                <span *ngIf="item.isVegetarian" class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded">🌱 Veg</span>
+                <span *ngIf="item.isVegan" class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded">🌿 Vegan</span>
+                <span [class]="item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="px-2 py-1 text-xs rounded">
+                  {{item.isAvailable ? '✓ Available' : '✗ Unavailable'}}
+                </span>
+              </div>
+              <div class="flex space-x-2 mt-4">
+                <button (click)="openMenuItemForm(item)" class="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">Edit</button>
+                <button (click)="deleteMenuItem(item.id!)" class="flex-1 px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
